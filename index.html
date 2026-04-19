@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Justice League</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --gold: #f0b429; --dark: #080c14; }
+    html, body { height: 100%; background: var(--dark); font-family: 'Rajdhani', sans-serif; color: #fff; overflow: hidden; }
+
+    .screen { position: fixed; inset: 0; display: none; }
+    .screen.active { display: block; }
+
+    .stars {
+      position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        radial-gradient(1px 1px at 12% 18%, #fff6, transparent),
+        radial-gradient(1px 1px at 72% 11%, #fff4, transparent),
+        radial-gradient(1px 1px at 45% 65%, #fff3, transparent),
+        radial-gradient(1px 1px at 88% 78%, #fff5, transparent),
+        radial-gradient(1px 1px at 8%  55%, #fff4, transparent),
+        radial-gradient(1px 1px at 60% 40%, #fff3, transparent),
+        radial-gradient(1px 1px at 93% 22%, #fff5, transparent),
+        radial-gradient(1px 1px at 33% 88%, #fff4, transparent);
+    }
+
+    /* INTRO */
+    #screen-intro { background: var(--dark); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem; }
+    #screen-intro.active { display: flex; }
+    .intro-badge { font-size: 11px; letter-spacing: 7px; color: var(--gold); text-transform: uppercase; margin-bottom: 1.2rem; opacity: 0; animation: fadeUp .7s ease .2s forwards; }
+    .intro-emblem { width: 96px; height: 96px; margin: 0 auto 1.6rem; border: 2px solid var(--gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; position: relative; opacity: 0; animation: fadeUp .7s ease .35s forwards; }
+    .intro-emblem::before { content: ''; position: absolute; inset: 5px; border: 1px solid rgba(240,180,41,.25); border-radius: 50%; }
+    .intro-emblem svg { width: 50px; height: 50px; }
+    .intro-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(48px, 8vw, 80px); line-height: .95; text-shadow: 0 0 60px rgba(240,180,41,.35); opacity: 0; animation: fadeUp .7s ease .5s forwards; }
+    .intro-sub { font-size: 17px; letter-spacing: 2px; color: #7a8a9e; margin: 10px 0 2.8rem; opacity: 0; animation: fadeUp .7s ease .7s forwards; }
+    .btn-start { font-family: 'Rajdhani', sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 5px; text-transform: uppercase; background: transparent; color: var(--gold); border: 1.5px solid var(--gold); padding: 14px 44px; cursor: pointer; transition: background .25s, color .25s; opacity: 0; animation: fadeUp .7s ease .9s forwards; }
+    .btn-start:hover { background: var(--gold); color: var(--dark); }
+
+    /* HEROES */
+    #screen-heroes { overflow: hidden; }
+    .hero-bg-layer { position: absolute; inset: 0; z-index: 0; transition: background 0.7s ease; }
+    .hero-slide { position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity .45s ease, transform .45s ease; transform: translateX(80px); }
+    .hero-slide.active { opacity: 1; pointer-events: all; transform: translateX(0); }
+    .hero-slide.exit { opacity: 0; transform: translateX(-80px); }
+    .hero-img-wrap { flex: 0 0 auto; width: clamp(200px, 36vw, 400px); height: 100vh; position: relative; overflow: hidden; }
+    .hero-img-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; filter: contrast(1.05) saturate(1.1); }
+    .hero-img-wrap::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, transparent 55%, var(--dark) 100%); }
+    .hero-info { flex: 1; padding: 0 5vw 80px 36px; display: flex; flex-direction: column; justify-content: flex-end; position: relative; z-index: 1; }
+    .hero-number { font-family: 'Bebas Neue', sans-serif; font-size: 110px; line-height: 1; color: rgba(255,255,255,.04); position: absolute; right: 5vw; top: 20px; pointer-events: none; user-select: none; }
+    .hero-label { font-size: 11px; letter-spacing: 6px; text-transform: uppercase; margin-bottom: 8px; }
+    .hero-name { font-family: 'Bebas Neue', sans-serif; font-size: clamp(46px, 6vw, 82px); line-height: .9; margin-bottom: 10px; }
+    .hero-alias { font-size: 13px; letter-spacing: 3px; color: rgba(255,255,255,.45); text-transform: uppercase; margin-bottom: 20px; }
+    .hero-desc { font-size: 15px; line-height: 1.65; color: #8a9ab0; max-width: 400px; margin-bottom: 24px; }
+    .btn-detail { font-family: 'Rajdhani', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; background: transparent; border: 1.5px solid currentColor; padding: 12px 32px; cursor: pointer; transition: filter .2s; width: fit-content; }
+    .btn-detail:hover { filter: brightness(1.25); }
+    .nav-arrows { position: absolute; bottom: 36px; right: 5vw; display: flex; gap: 12px; z-index: 10; }
+    .arrow-btn { width: 48px; height: 48px; border: 1.5px solid rgba(255,255,255,.15); background: rgba(0,0,0,.4); color: rgba(255,255,255,.6); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color .25s, color .25s; }
+    .arrow-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .hero-dots { position: absolute; bottom: 48px; left: 50%; transform: translateX(-50%); display: flex; gap: 9px; z-index: 10; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.2); cursor: pointer; transition: background .3s, transform .3s; }
+    .dot.active { background: var(--gold); transform: scale(1.5); }
+
+    /* DETAIL */
+    #screen-detail { overflow-y: auto; background: var(--dark); }
+    .detail-hero-banner { position: relative; height: 55vh; min-height: 300px; overflow: hidden; }
+    .detail-hero-banner img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+    .detail-hero-banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 30%, var(--dark) 100%); }
+    .detail-back { position: absolute; top: 24px; left: 24px; z-index: 5; font-family: 'Rajdhani', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; background: rgba(0,0,0,.55); color: rgba(255,255,255,.6); border: 1px solid rgba(255,255,255,.2); padding: 9px 20px; cursor: pointer; transition: color .25s, border-color .25s; }
+    .detail-back:hover { color: #fff; border-color: rgba(255,255,255,.5); }
+    .detail-body { padding: 0 clamp(20px,6vw,80px) 60px; margin-top: -60px; position: relative; z-index: 2; }
+    .detail-name { font-family: 'Bebas Neue', sans-serif; font-size: clamp(44px, 7vw, 82px); line-height: .9; margin-bottom: 6px; }
+    .detail-alias-line { font-size: 13px; letter-spacing: 4px; text-transform: uppercase; color: rgba(255,255,255,.4); margin-bottom: 28px; }
+    .detail-divider { height: 1.5px; width: 60px; margin-bottom: 28px; }
+    .detail-bio { font-size: 17px; line-height: 1.75; color: #8a9ab0; max-width: 680px; margin-bottom: 36px; }
+    .detail-stats { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 40px; }
+    .stat-box { background: rgba(255,255,255,.04); border: 0.5px solid rgba(255,255,255,.1); border-radius: 8px; padding: 16px 24px; min-width: 110px; text-align: center; }
+    .stat-label { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,255,255,.35); margin-bottom: 6px; }
+    .stat-val { font-family: 'Bebas Neue', sans-serif; font-size: 28px; }
+    .section-title { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 2px; margin-bottom: 4px; }
+    .section-sub { font-size: 13px; color: rgba(255,255,255,.35); letter-spacing: 2px; margin-bottom: 20px; }
+    .actors-grid { display: flex; gap: 16px; flex-wrap: wrap; }
+    .actor-card { background: rgba(255,255,255,.04); border: 0.5px solid rgba(255,255,255,.12); border-radius: 10px; overflow: hidden; width: 150px; flex-shrink: 0; transition: transform .25s; }
+    .actor-card:hover { transform: translateY(-4px); }
+    .actor-photo { width: 100%; height: 170px; object-fit: cover; object-position: top; display: block; background: #111827; }
+    .actor-info { padding: 10px 12px 12px; }
+    .actor-name { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+    .actor-year { font-size: 11px; letter-spacing: 2px; }
+    .actor-movie { font-size: 12px; color: rgba(255,255,255,.5); margin-top: 4px; }
+    .no-photo { width: 100%; height: 170px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(255,255,255,.03); gap: 6px; }
+    .no-photo span { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,.22); text-align: center; padding: 0 8px; line-height: 1.5; }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="screen-intro" class="screen active">
+  <div class="stars"></div>
+  <div class="intro-badge">DC Comics presenta</div>
+  <div class="intro-emblem">
+    <svg viewBox="0 0 50 50" fill="none"><polygon points="25,3 32,20 50,20 37,31 42,48 25,38 8,48 13,31 0,20 18,20" fill="#f0b429"/></svg>
+  </div>
+  <div class="intro-title">Justice<br/>League</div>
+  <div class="intro-sub">Te presentamos a la Justice League</div>
+  <button class="btn-start" onclick="startApp()">Iniciar →</button>
+</div>
+
+<!-- HEROES -->
+<div id="screen-heroes" class="screen">
+  <div class="stars"></div>
+  <div class="hero-bg-layer" id="hero-bg"></div>
+
+  <div class="hero-slide active" id="slide-0">
+    <div class="hero-img-wrap"><img src="images/batman.png" alt="Batman"/></div>
+    <div class="hero-info">
+      <div class="hero-number">01</div>
+      <div class="hero-label" style="color:#4a90d9">El Caballero de la Noche</div>
+      <div class="hero-name">Batman</div>
+      <div class="hero-alias">Bruce Wayne · Gotham City</div>
+      <div class="hero-desc">Sin poderes sobrehumanos, Bruce Wayne se convirtió en el detective más brillante y el guerrero más temido de las sombras.</div>
+      <button class="btn-detail" style="color:#4a90d9;border-color:#4a90d9" onclick="showDetail(0)">Ver información del héroe</button>
+    </div>
+  </div>
+
+  <div class="hero-slide" id="slide-1">
+    <div class="hero-img-wrap"><img src="images/superman.png" alt="Superman"/></div>
+    <div class="hero-info">
+      <div class="hero-number">02</div>
+      <div class="hero-label" style="color:#e53e3e">El Hombre de Acero</div>
+      <div class="hero-name">Superman</div>
+      <div class="hero-alias">Kal-El · Metrópolis</div>
+      <div class="hero-desc">El último hijo de Krypton. Con poderes que desafían la imaginación, es el símbolo de esperanza más grande de la Tierra.</div>
+      <button class="btn-detail" style="color:#e53e3e;border-color:#e53e3e" onclick="showDetail(1)">Ver información del héroe</button>
+    </div>
+  </div>
+
+  <div class="hero-slide" id="slide-2">
+    <div class="hero-img-wrap"><img src="images/flash.png" alt="The Flash"/></div>
+    <div class="hero-info">
+      <div class="hero-number">03</div>
+      <div class="hero-label" style="color:#e8b04b">El Más Rápido del Mundo</div>
+      <div class="hero-name">The Flash</div>
+      <div class="hero-alias">Barry Allen · Central City</div>
+      <div class="hero-desc">Un rayo del Speed Force lo convirtió en el ser más veloz del universo. Capaz de viajar en el tiempo y vibrar a través de la materia.</div>
+      <button class="btn-detail" style="color:#e8b04b;border-color:#e8b04b" onclick="showDetail(2)">Ver información del héroe</button>
+    </div>
+  </div>
+
+  <div class="hero-slide" id="slide-3">
+    <div class="hero-img-wrap"><img src="images/wonder_woman.png" alt="Wonder Woman"/></div>
+    <div class="hero-info">
+      <div class="hero-number">04</div>
+      <div class="hero-label" style="color:#c05e8f">Princesa de las Amazonas</div>
+      <div class="hero-name">Wonder Woman</div>
+      <div class="hero-alias">Diana Prince · Themyscira</div>
+      <div class="hero-desc">Hija de Zeus y la reina Hipólita. Guerrera amazona bendecida con los dones de los dioses olímpicos y portadora del Lazo de la Verdad.</div>
+      <button class="btn-detail" style="color:#c05e8f;border-color:#c05e8f" onclick="showDetail(3)">Ver información del héroe</button>
+    </div>
+  </div>
+
+  <div class="hero-slide" id="slide-4">
+    <div class="hero-img-wrap"><img src="images/green_arrow.png" alt="Green Arrow"/></div>
+    <div class="hero-info">
+      <div class="hero-number">05</div>
+      <div class="hero-label" style="color:#38a169">El Arquero Esmeralda</div>
+      <div class="hero-name">Green Arrow</div>
+      <div class="hero-alias">Oliver Queen · Star City</div>
+      <div class="hero-desc">Náufrago durante cinco años, Oliver Queen regresó como el arquero más preciso del mundo para combatir la corrupción.</div>
+      <button class="btn-detail" style="color:#38a169;border-color:#38a169" onclick="showDetail(4)">Ver información del héroe</button>
+    </div>
+  </div>
+
+  <div class="hero-slide" id="slide-5">
+    <div class="hero-img-wrap"><img src="images/green_lantern.png" alt="Green Lantern"/></div>
+    <div class="hero-info">
+      <div class="hero-number">06</div>
+      <div class="hero-label" style="color:#48bb78">Sin miedo · Sin límites</div>
+      <div class="hero-name">Green Lantern</div>
+      <div class="hero-alias">Hal Jordan · Coast City</div>
+      <div class="hero-desc">Piloto elegido por el anillo de poder alienígena. Su voluntad inquebrantable le permite crear cualquier construcción que su mente imagine.</div>
+      <button class="btn-detail" style="color:#48bb78;border-color:#48bb78" onclick="showDetail(5)">Ver información del héroe</button>
+    </div>
+  </div>
+
+  <div class="hero-slide" id="slide-6">
+    <div class="hero-img-wrap"><img src="images/aquaman.png" alt="Aquaman"/></div>
+    <div class="hero-info">
+      <div class="hero-number">07</div>
+      <div class="hero-label" style="color:#f6ad55">Rey de los Siete Mares</div>
+      <div class="hero-name">Aquaman</div>
+      <div class="hero-alias">Arthur Curry · Atlantis</div>
+      <div class="hero-desc">Mitad humano, mitad atlantense. Rey de Atlantis con superfuerza, control sobre los océanos y velocidad extrema bajo el agua.</div>
+      <button class="btn-detail" style="color:#f6ad55;border-color:#f6ad55" onclick="showDetail(6)">Ver información del héroe</button>
+    </div>
+  </div>
+
+  <div class="hero-slide" id="slide-7">
+    <div class="hero-img-wrap"><img src="images/martian_manhunter.png" alt="Martian Manhunter"/></div>
+    <div class="hero-info">
+      <div class="hero-number">08</div>
+      <div class="hero-label" style="color:#68d391">El último marciano</div>
+      <div class="hero-name">Detective Marciano</div>
+      <div class="hero-alias">J'onn J'onzz · Marte</div>
+      <div class="hero-desc">Último superviviente de Marte. Telepatía, metamorfosis, invisibilidad, vuelo y una fuerza comparable a la de Superman.</div>
+      <button class="btn-detail" style="color:#68d391;border-color:#68d391" onclick="showDetail(7)">Ver información del héroe</button>
+    </div>
+  </div>
+
+  <div class="nav-arrows">
+    <button class="arrow-btn" onclick="prevHero()">&#8592;</button>
+    <button class="arrow-btn" onclick="nextHero()">&#8594;</button>
+  </div>
+  <div class="hero-dots" id="hero-dots"></div>
+</div>
+
+<!-- DETAIL -->
+<div id="screen-detail" class="screen">
+  <div class="detail-hero-banner">
+    <button class="detail-back" onclick="backToHeroes()">← Volver</button>
+    <img id="detail-banner-img" src="" alt=""/>
+  </div>
+  <div class="detail-body">
+    <div class="detail-name" id="detail-name"></div>
+    <div class="detail-alias-line" id="detail-alias"></div>
+    <div class="detail-divider" id="detail-divider"></div>
+    <div class="detail-bio" id="detail-bio"></div>
+    <div class="detail-stats" id="detail-stats"></div>
+    <div class="section-title">Actores</div>
+    <div class="section-sub">QUIENES HAN INTERPRETADO ESTE HÉROE</div>
+    <div class="actors-grid" id="detail-actors"></div>
+  </div>
+</div>
+
+<script>
+const heroes = [
+  {
+    name: 'Batman', alias: 'Bruce Wayne · Gotham City', label: 'El Caballero de la Noche',
+    color: '#4a90d9', bgGrad: 'radial-gradient(ellipse at 30% 80%, #0d1a2e 0%, #080c14 70%)',
+    image: 'images/batman.png',
+    bio: 'Tras presenciar el asesinato de sus padres siendo niño, Bruce Wayne juró proteger Gotham City. Sin poderes sobrehumanos, forjó su cuerpo y mente hasta convertirse en el detective más brillante del mundo y el guerrero más temido de las sombras.',
+    stats: [{ label:'Fuerza', val:'85'}, {label:'Inteligencia', val:'100'}, {label:'Velocidad', val:'70'}, {label:'Combate', val:'98'}],
+    actors: [
+      { name:'Adam West',          year:'1966', movie:'Batman (TV)',       photo:'images/actors/adam_west.jpg' },
+      { name:'Michael Keaton',     year:'1989', movie:'Batman',            photo:'images/actors/michael_keaton.jpg' },
+      { name:'Christian Bale',     year:'2005', movie:'Batman Begins',     photo:'images/actors/christian_bale.jpg' },
+      { name:'Ben Affleck',        year:'2016', movie:'Batman v Superman', photo:'images/actors/ben_affleck.jpg' },
+      { name:'Robert Pattinson',   year:'2022', movie:'The Batman',        photo:'images/actors/robert_pattinson.jpg' },
+    ]
+  },
+  {
+    name: 'Superman', alias: 'Kal-El · Metrópolis', label: 'El Hombre de Acero',
+    color: '#e53e3e', bgGrad: 'radial-gradient(ellipse at 30% 80%, #2a0a0a 0%, #080c14 70%)',
+    image: 'images/superman.png',
+    bio: 'El último hijo de Krypton, criado como Clark Kent en Kansas. El sol amarillo de la Tierra le otorgó poderes extraordinarios: vuelo, superfuerza, visión láser y velocidad sobrehumana. Es el símbolo de esperanza más grande del planeta.',
+    stats: [{ label:'Fuerza', val:'100'}, {label:'Velocidad', val:'95'}, {label:'Resistencia', val:'100'}, {label:'Poder', val:'98'}],
+    actors: [
+      { name:'George Reeves',     year:'1951', movie:'Superman (TV)',    photo:'images/actors/george_reeves.jpg' },
+      { name:'Christopher Reeve', year:'1978', movie:'Superman',         photo:'images/actors/christopher_reeve.jpg' },
+      { name:'Brandon Routh',     year:'2006', movie:'Superman Returns', photo:'images/actors/brandon_routh.jpg' },
+      { name:'Henry Cavill',      year:'2013', movie:'Man of Steel',     photo:'images/actors/henry_cavill.jpg' },
+      { name:'David Corenswet',   year:'2025', movie:'Superman',         photo:'images/actors/david_corenswet.jpg' },
+    ]
+  },
+  {
+    name: 'The Flash', alias: 'Barry Allen · Central City', label: 'El Más Rápido del Mundo',
+    color: '#e8b04b', bgGrad: 'radial-gradient(ellipse at 30% 80%, #2a1a00 0%, #080c14 70%)',
+    image: 'images/flash.png',
+    bio: 'El forense Barry Allen fue alcanzado por un rayo del Speed Force, convirtiéndolo en el ser más veloz del universo. Puede correr más rápido que la luz, viajar en el tiempo y vibrar sus moléculas para atravesar materia sólida.',
+    stats: [{ label:'Velocidad', val:'100'}, {label:'Resistencia', val:'88'}, {label:'Reflejos', val:'100'}, {label:'Combate', val:'72'}],
+    actors: [
+      { name:'John Wesley Shipp', year:'1990', movie:'The Flash (TV)', photo:'images/actors/john_wesley_shipp.jpg' },
+      { name:'Grant Gustin',      year:'2014', movie:'The Flash (CW)', photo:'images/actors/grant_gustin.jpg' },
+      { name:'Ezra Miller',       year:'2017', movie:'Justice League', photo:'images/actors/ezra_miller.jpg' },
+    ]
+  },
+  {
+    name: 'Wonder Woman', alias: 'Diana Prince · Themyscira', label: 'Princesa de las Amazonas',
+    color: '#c05e8f', bgGrad: 'radial-gradient(ellipse at 30% 80%, #2a0a1a 0%, #080c14 70%)',
+    image: 'images/wonder_woman.png',
+    bio: 'Hija de Zeus y la reina Hipólita, bendecida con los dones de los dioses olímpicos: fuerza de Deméter, sabiduría de Atenea y velocidad de Hermes. Guerrera de Themyscira, llegó al mundo moderno como embajadora de la paz portando el Lazo de la Verdad.',
+    stats: [{ label:'Fuerza', val:'98'}, {label:'Combate', val:'100'}, {label:'Poder', val:'95'}, {label:'Velocidad', val:'85'}],
+    actors: [
+      { name:'Lynda Carter', year:'1975', movie:'Wonder Woman (TV)', photo:'images/actors/lynda_carter.jpg' },
+      { name:'Gal Gadot',    year:'2017', movie:'Wonder Woman',      photo:'images/actors/gal_gadot.jpg' },
+    ]
+  },
+  {
+    name: 'Green Arrow', alias: 'Oliver Queen · Star City', label: 'El Arquero Esmeralda',
+    color: '#38a169', bgGrad: 'radial-gradient(ellipse at 30% 80%, #0a1f0e 0%, #080c14 70%)',
+    image: 'images/green_arrow.png',
+    bio: 'Oliver Queen naufragó en una isla desierta durante cinco años donde forjó su cuerpo en condiciones extremas. Regresó como el arquero más preciso del mundo, usando sus flechas para combatir la corrupción y proteger a los inocentes de Star City.',
+    stats: [{ label:'Puntería', val:'100'}, {label:'Combate', val:'88'}, {label:'Táctica', val:'85'}, {label:'Agilidad', val:'90'}],
+    actors: [
+      { name:'Justin Hartley', year:'2006', movie:'Smallville (TV)', photo:'images/actors/justin_hartley.jpg' },
+      { name:'Stephen Amell',  year:'2012', movie:'Arrow (TV)',      photo:'images/actors/stephen_amell.jpg' },
+    ]
+  },
+  {
+    name: 'Green Lantern', alias: 'Hal Jordan · Coast City', label: 'Sin miedo · Sin límites',
+    color: '#48bb78', bgGrad: 'radial-gradient(ellipse at 30% 80%, #0a200a 0%, #080c14 70%)',
+    image: 'images/green_lantern.png',
+    bio: 'Piloto de pruebas elegido por el anillo del moribundo Abin Sur para ser Green Lantern del Sector 2814. Su voluntad inquebrantable le permite crear cualquier construcción de energía que su mente imagine, sin límite conocido.',
+    stats: [{ label:'Poder', val:'96'}, {label:'Voluntad', val:'100'}, {label:'Velocidad', val:'88'}, {label:'Combate', val:'80'}],
+    actors: [
+      { name:'Ryan Reynolds', year:'2011', movie:'Green Lantern', photo:'images/actors/ryan_reynolds.jpg' },
+    ]
+  },
+  {
+    name: 'Aquaman', alias: 'Arthur Curry · Atlantis', label: 'Rey de los Siete Mares',
+    color: '#f6ad55', bgGrad: 'radial-gradient(ellipse at 30% 80%, #1a1000 0%, #080c14 70%)',
+    image: 'images/aquaman.png',
+    bio: 'Hijo de un farero humano y la reina de Atlantis, Arthur Curry es el puente entre dos mundos. Como rey de los océanos posee superfuerza, comunicación con la vida marina y maneja el legendario tridente de Poseidón.',
+    stats: [{ label:'Fuerza', val:'95'}, {label:'Velocidad', val:'90'}, {label:'Resistencia', val:'96'}, {label:'Poder', val:'88'}],
+    actors: [
+      { name:'Alan Ritchson', year:'2006', movie:'Smallville (TV)', photo:'images/actors/alan_ritchson.jpg' },
+      { name:'Jason Momoa',   year:'2017', movie:'Justice League',  photo:'images/actors/jason_momoa.jpg' },
+    ]
+  },
+  {
+    name: 'Detective Marciano', alias: "J'onn J'onzz · Marte", label: 'El último marciano',
+    color: '#68d391', bgGrad: 'radial-gradient(ellipse at 30% 80%, #0a1a0e 0%, #080c14 70%)',
+    image: 'images/martian_manhunter.png',
+    bio: "J'onn J'onzz es el último sobreviviente de una civilización marciana avanzada. Posee telepatía global, metamorfosis total, invisibilidad, vuelo, intangibilidad y una fuerza comparable a la del propio Superman.",
+    stats: [{ label:'Poder', val:'99'}, {label:'Telepatía', val:'100'}, {label:'Fuerza', val:'95'}, {label:'Combate', val:'88'}],
+    actors: [
+      { name:'Phil Morris',    year:'2006', movie:'Smallville (TV)', photo:'images/actors/phil_morris.jpg' },
+      { name:'David Harewood', year:'2015', movie:'Supergirl (TV)',  photo:'images/actors/david_harewood.jpg' },
+    ]
+  },
+];
+
+let current = 0, isAnimating = false;
+
+function startApp() {
+  document.getElementById('screen-intro').classList.remove('active');
+  document.getElementById('screen-heroes').classList.add('active');
+  initDots(); updateBg();
+}
+
+function initDots() {
+  const c = document.getElementById('hero-dots');
+  c.innerHTML = '';
+  heroes.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => goTo(i);
+    c.appendChild(d);
+  });
+}
+
+function updateDots() {
+  document.querySelectorAll('.dot').forEach((d,i) => d.className = 'dot'+(i===current?' active':''));
+}
+
+function updateBg() {
+  document.getElementById('hero-bg').style.background = heroes[current].bgGrad;
+}
+
+function goTo(idx) {
+  if (isAnimating || idx === current) return;
+  isAnimating = true;
+  const prev = document.getElementById('slide-'+current);
+  prev.classList.add('exit'); prev.classList.remove('active');
+  setTimeout(() => {
+    prev.classList.remove('exit');
+    current = idx;
+    document.getElementById('slide-'+current).classList.add('active');
+    updateDots(); updateBg();
+    setTimeout(() => { isAnimating = false; }, 450);
+  }, 300);
+}
+
+function nextHero() { goTo((current+1)%heroes.length); }
+function prevHero() { goTo((current-1+heroes.length)%heroes.length); }
+
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('screen-heroes').classList.contains('active')) return;
+  if (e.key==='ArrowRight') nextHero();
+  if (e.key==='ArrowLeft')  prevHero();
+});
+
+function showDetail(idx) {
+  const h = heroes[idx];
+  document.getElementById('screen-heroes').classList.remove('active');
+  const det = document.getElementById('screen-detail');
+  det.classList.add('active'); det.scrollTop = 0;
+  document.getElementById('detail-banner-img').src = h.image;
+  document.getElementById('detail-name').textContent = h.name;
+  document.getElementById('detail-alias').textContent = h.alias;
+  document.getElementById('detail-alias').style.color = h.color;
+  document.getElementById('detail-divider').style.background = `linear-gradient(to right,${h.color},transparent)`;
+  document.getElementById('detail-bio').textContent = h.bio;
+  document.getElementById('detail-stats').innerHTML = h.stats.map(s =>
+    `<div class="stat-box"><div class="stat-label">${s.label}</div><div class="stat-val" style="color:${h.color}">${s.val}</div></div>`
+  ).join('');
+  document.getElementById('detail-actors').innerHTML = h.actors.map(a =>
+    `<div class="actor-card" style="border-color:rgba(${hexRgb(h.color)},.3)">
+       <img class="actor-photo" src="${a.photo}" alt="${a.name}" onerror="this.outerHTML='<div class=\\'no-photo\\'><span>${a.name}</span><span>foto pendiente</span></div>'"/>
+       <div class="actor-info">
+         <div class="actor-name">${a.name}</div>
+         <div class="actor-year" style="color:${h.color}">${a.year}</div>
+         <div class="actor-movie">${a.movie}</div>
+       </div>
+     </div>`
+  ).join('');
+}
+
+function backToHeroes() {
+  document.getElementById('screen-detail').classList.remove('active');
+  document.getElementById('screen-heroes').classList.add('active');
+}
+
+function hexRgb(hex) {
+  return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(',');
+}
+</script>
+</body>
+</html>
